@@ -1,7 +1,9 @@
 package main
 
 import (
+	"ingestion/internal/apbd"
 	"ingestion/internal/spse"
+	"ingestion/internal/sirup"
 )
 
 func main() {
@@ -147,4 +149,9 @@ func main() {
 	}
 
 	s.Scrape(pemdas, years)
+
+	sirup := sirup.NewSIRUPScraper()
+	sirup.Scrape(pemdas, years)
+
+	apbd.Scrape()
 }

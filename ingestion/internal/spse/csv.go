@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"path/filepath"
 	"fmt"
+	"runtime"
 	"strings"
 	"os"
 	"strconv"
@@ -22,7 +23,8 @@ func (s *SPSEScraper) ExportToCSV(ctx ScrapeContext, data []model.Paket, categor
 	}
 
 	targetDir := filepath.Join(
-		"../data/spse",
+		dataRoot(),
+		"spse",
 		ctx.Pemda,
 		ctx.Year,
 		ctx.IngestionID,
@@ -302,4 +304,9 @@ func (s *SPSEScraper) ExportToCSV(ctx ScrapeContext, data []model.Paket, categor
 		)
 
 	return nil
+}
+
+func dataRoot() string {
+	_, thisFile, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "data")
 }

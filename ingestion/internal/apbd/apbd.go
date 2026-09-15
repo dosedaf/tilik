@@ -1,4 +1,4 @@
-package main
+package apbd
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -41,14 +42,14 @@ type TaskResult struct {
 
 const BasePortalURL = "https://djpk.kemenkeu.go.id/portal"
 
-func apbd() {
+func Scrape() error {
 	config := TargetConfig{
 		Years:      []string{"2026"},
 		Periods:    []string{"8"},
 		Provinces:  []string{"12"},
 		Pemdas:     []string{},
 		MaxWorkers: 5,
-		OutputDir:  "./apbd_downloads",
+		OutputDir:  dataRoot(),
 	}
 
 	fmt.Println("[INFO] =========================================")
@@ -63,19 +64,19 @@ func apbd() {
 
 	if err := os.MkdirAll(config.OutputDir, 0755); err != nil {
 		fmt.Printf("[FATAL] Failed to create output directory: %v\n", err)
-		panic(err)
+		return err
 	}
 
 	fmt.Println("[INFO] Building download tasks based on configuration...")
 	tasks, err := buildDownloadTasks(httpClient, config)
 	if err != nil {
 		fmt.Printf("[FATAL] Error building tasks: %v\n", err)
-		panic(err)
+		return err
 	}
 
 	if len(tasks) == 0 {
 		fmt.Println("[WARN] No tasks generated based on current configuration. Exiting.")
-		return
+		return nil
 	}
 
 	fmt.Printf("[INFO] Generated %d download tasks.\n", len(tasks))
@@ -118,6 +119,13 @@ func apbd() {
 	fmt.Println("[INFO] =========================================")
 	fmt.Printf("[INFO] Pipeline Summary: %d Succeeded, %d Failed\n", successCount, failureCount)
 	fmt.Println("[INFO] =========================================")
+
+	return nil
+}
+
+func dataRoot() string {
+	_, thisFile, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "data", "apbd_downloads")
 }
 
 func buildDownloadTasks(client *http.Client, config TargetConfig) ([]DownloadTask, error) {
