@@ -2,7 +2,7 @@ from airflow.sdk import dag, task
 from pathlib import Path
 import pendulum
 
-now = pendulum.now()
+now = pendulum.datetime(2026, 9, 6)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INGESTION_DIR = PROJECT_ROOT / "ingestion"
@@ -11,6 +11,8 @@ VENV = f"{PROJECT_ROOT}/.venv/bin"
 
 @dag(
     dag_id="tilik_dag_sigma",
+    description='tilik orch',
+    schedule= None,
     start_date=now
 )
 def tilik_dag():

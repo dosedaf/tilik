@@ -2,3 +2,5 @@ ingestion/apbd_downloads
 ingestion/data
 data
 transformation/data
+bugs.txt
+ingestion/internal/PACKAGES.md
