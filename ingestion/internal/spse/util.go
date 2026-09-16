@@ -49,6 +49,13 @@ func GetPath(category, pemda, kode, page string) string {
 
 		path = fmt.Sprintf(paths.PemenangBerkontrak, kode)
 
+	case "hasil":
+		if paths.Hasil == "" || kode == "" {
+			return ""
+		}
+
+		path = fmt.Sprintf(paths.Hasil, kode)
+
 	default:
 		return ""
 	}

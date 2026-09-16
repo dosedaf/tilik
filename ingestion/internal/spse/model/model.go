@@ -10,10 +10,10 @@ const (
 )
 
 var ScrapeLimits = map[string]int{
-	"tender":     1,
-	"nontender":  1,
-	"pencatatan": 1,
-	"swakelola":  1,
+	"tender":     -1,
+	"nontender":  -1,
+	"pencatatan": -1,
+	"swakelola":  -1,
 }
 
 type CategoryPath struct {
@@ -23,6 +23,7 @@ type CategoryPath struct {
 	Pemenang   string
 	PemenangBerkontrak string
 	Realisasi string
+	Hasil string
 	Dt         string
 }
 
@@ -33,6 +34,7 @@ var CategoryPaths = map[string]CategoryPath{
 		Peserta:    "/lelang/%s/peserta",
 		Pemenang:   "/evaluasi/%s/pemenang",
 		PemenangBerkontrak:   "/evaluasi/%s/pemenangberkontrak",
+		Hasil:      "/evaluasi/%s/hasil",
 		Dt:         "/dt/lelang",
 	},
 
@@ -42,6 +44,7 @@ var CategoryPaths = map[string]CategoryPath{
 		Peserta:    "/nontender/%s/peserta",
 		Pemenang:   "/evaluasinontender/%s/pemenang",
 		PemenangBerkontrak:   "/evaluasinontender/%s/pemenangberkontrak",
+		Hasil:      "/evaluasinontender/%s/hasil",
 		Dt:         "/dt/pl",
 	},
 
@@ -104,6 +107,8 @@ type Paket struct {
 	NonTender *NonTenderDetail
 	Pencatatan *PencatatanDetail
 	Swakelola *SwakelolaDetail
+	UraianPDFURL string
+	Kontrak *KontrakDetail
 }
 
 type TenderDetail struct {
@@ -150,4 +155,35 @@ type Realisasi struct{
 	Jenis string
 	Nilai string
 	Tanggal time.Time
+}
+
+type PesertaRow struct {
+	Kategori string
+	KodePaket string
+	Urutan string
+	Nama string
+	NPWP string
+	HargaPenawaran int64
+	HargaTerkoreksi int64
+}
+
+type EvaluasiRow struct {
+	Kategori string
+	KodePaket string
+	Urutan string
+	Nama string
+	NPWP string
+	HargaPenawaran int64
+	HargaTerkoreksi int64
+	Alasan string
+	RawCells string
+}
+
+type KontrakDetail struct {
+	Nama string
+	Alamat string
+	NPWP string
+	HargaKontrak int64
+	NilaiPDN int64
+	NilaiUMK int64
 }

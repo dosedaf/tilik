@@ -87,6 +87,7 @@ func (s *SPSEScraper) scrapeCategory(ctx ScrapeContext, cfg category.ScraperConf
 	var pemenangBerkontrak map[string]string
 	var pemenang map[string]string
 	var realisasi map[string][]model.Realisasi
+	var kontrakRows map[string]model.KontrakDetail
 
 	results = s.ScrapeDetails(ctx, c, dtRows, cfg)
 
@@ -98,6 +99,10 @@ func (s *SPSEScraper) scrapeCategory(ctx ScrapeContext, cfg category.ScraperConf
 
 	if cfg.HasPemenang {
 		pemenang = s.ScrapePemenang(ctx, c2, ids, cfg)
+	}
+
+	if cfg.HasPemenangBerkontrak {
+		kontrakRows = s.CaptureKontrak(c3, cfg)
 	}
 
 	if cfg.HasPemenangBerkontrak {
@@ -120,6 +125,10 @@ func (s *SPSEScraper) scrapeCategory(ctx ScrapeContext, cfg category.ScraperConf
 		cfg.Category,
 		); err != nil {
 		util.PrintVerbose("[%s] export failed: %v", cfg.Category, err)
+	}
+
+	if err := s.CaptureDetails(ctx, cfg, ids, results, kontrakRows); err != nil {
+		util.PrintVerbose("[%s] detail capture failed: %v", cfg.Category, err)
 	}
 
 	return nil

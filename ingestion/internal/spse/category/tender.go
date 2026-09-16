@@ -149,6 +149,14 @@ func TenderConfig() ScraperConfig {
 					})
 				},
 			},
+			{
+				Match: func(k string) bool {
+					return strings.Contains(k, "uraian singkat")
+				},
+				HandleRow: func(d *model.Paket, row *colly.HTMLElement) {
+					d.UraianPDFURL = row.DOM.Find("a[href*='/dl/']").First().AttrOr("href", "")
+				},
+			},
 		},
 		ExtractDetailKode: func(u *url.URL) string {
 			return(extractKode(u, kodePrefix.Detail))
