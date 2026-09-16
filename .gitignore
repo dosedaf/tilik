@@ -4,3 +4,5 @@ data
 transformation/data
 bugs.txt
 ingestion/internal/PACKAGES.md
+orchestration/*
+!orchestration/dags
