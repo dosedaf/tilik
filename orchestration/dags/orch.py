@@ -4,7 +4,7 @@ import pendulum
 
 now = pendulum.datetime(2026, 9, 6)
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 INGESTION_DIR = PROJECT_ROOT / "ingestion"
 TRANSFORMATION_DIR = PROJECT_ROOT / "transformation"
 VENV = f"{TRANSFORMATION_DIR}/.venv/bin"
