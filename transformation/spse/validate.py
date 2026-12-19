@@ -6,6 +6,12 @@ def require_columns(df: pd.DataFrame, required: set[str]):
     assert not missing, f'missing columns: {missing}'
 
 
+def _assert_no_literal_nan(df: pd.DataFrame, columns: tuple[str, ...]):
+    for col in columns:
+        values = df[col].fillna('').astype(str).str.strip().str.lower()
+        assert not values.eq('nan').any(), f"{col} contains literal 'nan'"
+
+
 def validate_tender(df: pd.DataFrame):
     required = {
         'kategori', 'kode_tender', 'nama_tender', 'kode_rup', 'sumber_dana', 'tanggal_pembuatan',
@@ -35,6 +41,7 @@ def validate_tender(df: pd.DataFrame):
     assert df['jumlah_peserta'].dtype == 'int64'
     assert pd.api.types.is_string_dtype(df['pemenang'])
     assert pd.api.types.is_string_dtype(df['pemenang_berkontrak'])
+    _assert_no_literal_nan(df, ('pemenang', 'pemenang_berkontrak'))
     assert pd.api.types.is_string_dtype(df['url'])
 
     assert (df['nilai_pagu_(dalam_rupiah)'] >= 0).all()
@@ -66,6 +73,7 @@ def validate_nontender(df: pd.DataFrame):
     assert df['jumlah_peserta'].dtype == 'int64'
     assert pd.api.types.is_string_dtype(df['pemenang'])
     assert pd.api.types.is_string_dtype(df['pemenang_berkontrak'])
+    _assert_no_literal_nan(df, ('pemenang', 'pemenang_berkontrak'))
 
     assert (df['nilai_pagu_(dalam_rupiah)'] >= 0).all()
     assert (df['nilai_hps_(dalam_rupiah)'] >= 0).all()
