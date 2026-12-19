@@ -69,7 +69,7 @@ def _transform_tender(df: pd.DataFrame) -> pd.DataFrame:
     df['kode_rup'] = coerce_int(df['kode_rup'])
     df['tanggal_pembuatan'] = parse_indo_date(df['tanggal_pembuatan'])
     df['tahun_anggaran'] = dedupe_words(df['tahun_anggaran'])
-    df['pemenang_berkontrak'] = df['pemenang_berkontrak'].astype(str)
+    df['pemenang_berkontrak'] = df['pemenang_berkontrak'].fillna('').astype(str)
     return coerce_legacy_ints(df)
 
 
@@ -79,7 +79,7 @@ def _transform_nontender(df: pd.DataFrame) -> pd.DataFrame:
     df['kode_rup'] = coerce_int(df['kode_rup'])
     df['tanggal_pembuatan'] = parse_indo_date(df['tanggal_pembuatan'])
     df['tahun_anggaran'] = dedupe_words(df['tahun_anggaran'])
-    df['pemenang_berkontrak'] = df['pemenang_berkontrak'].astype(str)
+    df['pemenang_berkontrak'] = df['pemenang_berkontrak'].fillna('').astype(str)
     return coerce_legacy_ints(df)
 
 
