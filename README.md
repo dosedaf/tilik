@@ -18,18 +18,55 @@ Questions that would take hours of portal clicking become a single query. Keren 
 
 ## Setup
 
-
 ```sh
 git clone https://github.com/dosedaf/tilik && cd tilik
 
+# root Python environment (Airflow DAG + chatbot)
 uv venv
-uv pip install -p .venv duckdb requests
+uv pip install -p .venv -r requirements.txt
+
+# transformation Python environment
 cd transformation && uv sync && cd ..
+```
 
+### Ingestion scrape
+
+```sh
 cd ingestion && go run cmd/ingestion/main.go && cd ..
+```
 
-cd transformation && uv run python gold.py && cd ..
+### Transformation
 
+```sh
+cd transformation && .venv/bin/python gold.py && cd ..
+```
+
+### Transformation tests
+
+```sh
+cd transformation && .venv/bin/python -m unittest discover -s tests -v && cd ..
+```
+
+### Local checks (same as CI)
+
+```sh
+make check
+```
+
+Runs `go vet ./...`, `go test ./...`, transformation `unittest`, `mypy`, and
+`ruff check .`.
+
+### Airflow DAG (`tilik_dag_sigma`)
+
+```sh
+export AIRFLOW_HOME="$PWD/orchestration"
+.venv/bin/airflow db migrate
+.venv/bin/airflow dags test tilik_dag_sigma
+```
+
+### Chatbot
+
+```sh
 export OPENROUTER_API_KEY=paste-your-key-here
 .venv/bin/python chatbot/chat.py
 ```

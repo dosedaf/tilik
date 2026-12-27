@@ -1,6 +1,7 @@
-from airflow.sdk import dag, task
 from pathlib import Path
+
 import pendulum
+from airflow.sdk import dag, task
 
 now = pendulum.datetime(2026, 9, 6)
 

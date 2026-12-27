@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 
-
 PAKET_COLUMNS = [
     "kategori",
     "kode_paket",
