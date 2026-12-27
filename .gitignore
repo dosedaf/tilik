@@ -6,3 +6,5 @@ bugs.txt
 ingestion/internal/PACKAGES.md
 orchestration/*
 !orchestration/dags
+__pycache__/
+*.pyc
