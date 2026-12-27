@@ -306,7 +306,13 @@ func (s *SPSEScraper) ExportToCSV(ctx ScrapeContext, data []model.Paket, categor
 	return nil
 }
 
+var dataRootOverride string
+
 func dataRoot() string {
+	if dataRootOverride != "" {
+		return dataRootOverride
+	}
+
 	_, thisFile, _, _ := runtime.Caller(0)
 	return filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "data")
 }

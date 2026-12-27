@@ -10,13 +10,17 @@ import (
 )
 
 func (s *SPSEScraper) NewCollector(category string, pemda string) (*colly.Collector){
+	baseURLParsed, err := url.Parse(model.BaseURL)
+	host := "spse.inaproc.id"
+	if err == nil && baseURLParsed.Hostname() != "" {
+		host = baseURLParsed.Hostname()
+	}
+
 	c := colly.NewCollector(
-		colly.AllowedDomains("spse.inaproc.id"),
+		colly.AllowedDomains(host),
 		colly.UserAgent(model.UserAgent),
 		colly.Async(true),
 		)
-
-	baseURLParsed, err := url.Parse(model.BaseURL)
 
 	if err == nil && s.Client.Jar != nil {
 		cookies := s.Client.Jar.Cookies(baseURLParsed)
@@ -27,7 +31,7 @@ func (s *SPSEScraper) NewCollector(category string, pemda string) (*colly.Collec
 	}
 
 	err = c.Limit(&colly.LimitRule{
-		DomainGlob:  "*spse.inaproc.id*",
+		DomainGlob:  "*" + host + "*",
 		Parallelism: 4,
 		Delay:       time.Second / 2,
 	})
