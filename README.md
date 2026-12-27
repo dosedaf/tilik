@@ -47,6 +47,15 @@ cd transformation && .venv/bin/python gold.py && cd ..
 cd transformation && .venv/bin/python -m unittest discover -s tests -v && cd ..
 ```
 
+### Local checks (same as CI)
+
+```sh
+make check
+```
+
+Runs `go vet ./...`, `go test ./...`, transformation `unittest`, `mypy`, and
+`ruff check .`.
+
 ### Airflow DAG (`tilik_dag_sigma`)
 
 ```sh

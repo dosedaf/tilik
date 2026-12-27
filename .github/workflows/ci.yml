@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ingestion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ingestion/go.mod
+          cache-dependency-path: ingestion/go.sum
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install transformation environment
+        working-directory: transformation
+        run: uv sync --frozen
+      - name: Run transformation tests
+        working-directory: transformation
+        run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Type-check transformation
+        working-directory: transformation
+        run: .venv/bin/python -m mypy
+      - name: Lint Python
+        run: uvx ruff==0.16.6 check .

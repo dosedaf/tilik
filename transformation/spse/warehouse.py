@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
@@ -75,7 +75,7 @@ def generate_manifest(conn: duckdb.DuckDBPyConnection, out_dir: Path) -> Path:
         "WHERE table_schema IN ('spse', 'meta') ORDER BY 1, 2"
     ).fetchall()
 
-    now_val = datetime.now(timezone.utc).isoformat()
+    now_val = datetime.now(UTC).isoformat()
     manifest: dict = {
         "generated_at": str(now_val),
         "engine": "duckdb",

@@ -1,11 +1,10 @@
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import duckdb
 import pandas as pd
-
 from spse.schema import TABLE_SPECS
 from spse.transform import (
     add_provenance,
@@ -18,16 +17,18 @@ from spse.transform import (
     transform_paket,
 )
 from spse.validate import (
+    validate_child,
     validate_nontender,
     validate_paket,
     validate_pencatatan,
-    validate_child,
     validate_swakelola,
     validate_tender,
 )
 from spse.warehouse import generate_manifest, load_warehouse
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE_PATH = ROOT / 'data' / 'spse'
@@ -123,7 +124,7 @@ def latest_ingestion_per_period(paths: list[Path], key_filename: bool = False) -
         try:
             pemda, year, ingestion_id = p.parts[-4], p.parts[-3], p.parts[-2]
         except IndexError:
-            logging.warning(f"unexpected path shape, skipping: {p}")
+            logger.warning(f"unexpected path shape, skipping: {p}")
             skipped += 1
             continue
 
@@ -131,7 +132,7 @@ def latest_ingestion_per_period(paths: list[Path], key_filename: bool = False) -
 
         if key not in best or ingestion_id > best[key][0]:
             if key in best:
-                logging.info(
+                logger.info(
                     f"superseding ingestion '{best[key][0]}' "
                     f"with '{ingestion_id}' for {key}"
                 )
@@ -139,7 +140,7 @@ def latest_ingestion_per_period(paths: list[Path], key_filename: bool = False) -
             best[key] = (ingestion_id, p)
 
     if skipped:
-        logging.warning(f"skipped {skipped} path(s) with unexpected structure")
+        logger.warning(f"skipped {skipped} path(s) with unexpected structure")
 
     return [p for _, p in best.values()]
 
@@ -151,7 +152,7 @@ def run_legacy_cleaned() -> dict[str, list[Path]]:
         raw_paths = discover_files(BASE_PATH, cat.filename)
         deduped_paths = latest_ingestion_per_period(raw_paths)
 
-        logging.info(
+        logger.info(
             f"{cat_name}: {len(raw_paths)} file(s) found, "
             f"{len(deduped_paths)} kept after dedup"
         )
@@ -172,10 +173,10 @@ def run_legacy_cleaned() -> dict[str, list[Path]]:
 
                 df.to_csv(out_path, index=False)
 
-                logging.info(f"wrote {out_path}")
+                logger.info(f"wrote {out_path}")
 
             except Exception:
-                logging.exception(f"etl failed for {csv_path}")
+                logger.exception(f"etl failed for {csv_path}")
 
     return written
 
@@ -215,10 +216,10 @@ def run_detail_tables() -> tuple[dict[str, Path], list[dict]]:
                 })
 
             except Exception:
-                logging.exception(f"detail etl failed for {csv_path}")
+                logger.exception(f"detail etl failed for {csv_path}")
 
         if not frames:
-            logging.warning(f"{spec.name}: no usable files")
+            logger.warning(f"{spec.name}: no usable files")
             continue
 
         combined = pd.concat(frames, ignore_index=True)
@@ -228,7 +229,7 @@ def run_detail_tables() -> tuple[dict[str, Path], list[dict]]:
         combined.to_parquet(out_path, index=False)
 
         parquet_paths[spec.name] = out_path
-        logging.info(f"{spec.name}: {len(combined)} rows -> {out_path}")
+        logger.info(f"{spec.name}: {len(combined)} rows -> {out_path}")
 
     return parquet_paths, lineage
 
@@ -249,7 +250,7 @@ def run_realisasi(legacy_paths: dict[str, list[Path]]) -> Path | None:
                 frames.append(extract_realisasi(df))
 
             except Exception:
-                logging.exception(f"realisasi extraction failed for {csv_path}")
+                logger.exception(f"realisasi extraction failed for {csv_path}")
 
     if not frames:
         return None
@@ -261,7 +262,7 @@ def run_realisasi(legacy_paths: dict[str, list[Path]]) -> Path | None:
 
     out_path = SILVER_PATH / "realisasi.parquet"
     combined.to_parquet(out_path, index=False)
-    logging.info(f"realisasi: {len(combined)} rows -> {out_path}")
+    logger.info(f"realisasi: {len(combined)} rows -> {out_path}")
 
     return out_path
 
@@ -284,5 +285,5 @@ if __name__ == "__main__":
 
     conn.close()
 
-    logging.info(f"warehouse: {row_counts}")
-    logging.info(f"manifest: {manifest_path}")
+    logger.info(f"warehouse: {row_counts}")
+    logger.info(f"manifest: {manifest_path}")

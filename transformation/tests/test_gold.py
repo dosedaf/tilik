@@ -10,7 +10,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from gold import _transform_nontender, _transform_tender
 from spse.validate import validate_nontender, validate_tender
 
-
 TENDER_CSV = """kategori,nama_tender,kode_tender,kode_rup,sumber_dana,tanggal_pembuatan,k/l/pd/instansi_lainnya,status,satuan_kerja,jenis_pengadaan,metode_pengadaan,reverse_auction,tahun_anggaran,nilai_pagu_(dalam_rupiah),nilai_hps_(dalam_rupiah),jenis_kontrak,lokasi_pekerjaan,jumlah_peserta,pemenang,pemenang_berkontrak,url
 tender,Tender A,1,2,APBD,01 Januari 2026,K/L/PD,aktif,Satker,Pekerjaan,Tender,Tidak,2026 APBD,100,90,Lumpsum,Jakarta,3,PT A,,https://example.com
 """
