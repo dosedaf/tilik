@@ -30,6 +30,27 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 
 logger = logging.getLogger(__name__)
 
+
+class EtlError(RuntimeError):
+    """Raised when one or more ETL input files fail.
+
+    Per-file processing is best effort: successful files are still written,
+    but any failed file makes the run raise after all files were attempted.
+    """
+
+
+Failures = list[tuple[Path, Exception]]
+
+
+def _raise_if_failed(stage: str, failures: Failures) -> None:
+    if not failures:
+        return
+
+    summary = "; ".join(f"{path}: {exc}" for path, exc in failures)
+    logger.error(f"{stage}: {len(failures)} file(s) failed: {summary}")
+    raise EtlError(f"{stage}: {len(failures)} file(s) failed: {summary}") from failures[0][1]
+
+
 ROOT = Path(__file__).resolve().parent.parent
 BASE_PATH = ROOT / 'data' / 'spse'
 SILVER_PATH = ROOT / 'data' / 'silver' / 'spse'
@@ -146,7 +167,15 @@ def latest_ingestion_per_period(paths: list[Path], key_filename: bool = False) -
 
 
 def run_legacy_cleaned() -> dict[str, list[Path]]:
+    """Transform and validate the latest legacy CSVs.
+
+    Partial success policy: every file is attempted, cleaned CSVs for
+    successful files are written, and all failures are collected. After all
+    categories are processed, raise EtlError if any file failed so the run
+    exits non-zero.
+    """
     written: dict[str, list[Path]] = {}
+    failures: Failures = []
 
     for cat_name, cat in CATEGORIES.items():
         raw_paths = discover_files(BASE_PATH, cat.filename)
@@ -175,17 +204,27 @@ def run_legacy_cleaned() -> dict[str, list[Path]]:
 
                 logger.info(f"wrote {out_path}")
 
-            except Exception:
+            except Exception as exc:
                 logger.exception(f"etl failed for {csv_path}")
+                failures.append((csv_path, exc))
 
+    _raise_if_failed("legacy etl", failures)
     return written
 
 
 def run_detail_tables() -> tuple[dict[str, Path], list[dict]]:
+    """Build detail parquet tables from the latest detail CSVs.
+
+    Partial success policy: every file is attempted, parquet tables for
+    successful specs are written, and all failures are collected. After all
+    specs are processed, raise EtlError if any file failed so the run exits
+    non-zero.
+    """
     SILVER_PATH.mkdir(parents=True, exist_ok=True)
 
     parquet_paths: dict[str, Path] = {}
     lineage: list[dict] = []
+    failures: Failures = []
 
     for spec in TABLE_SPECS:
         raw_paths = discover_files(BASE_PATH, spec.csv_filename)
@@ -215,8 +254,9 @@ def run_detail_tables() -> tuple[dict[str, Path], list[dict]]:
                     "ingestion_id": csv_path.parts[-2],
                 })
 
-            except Exception:
+            except Exception as exc:
                 logger.exception(f"detail etl failed for {csv_path}")
+                failures.append((csv_path, exc))
 
         if not frames:
             logger.warning(f"{spec.name}: no usable files")
@@ -231,11 +271,20 @@ def run_detail_tables() -> tuple[dict[str, Path], list[dict]]:
         parquet_paths[spec.name] = out_path
         logger.info(f"{spec.name}: {len(combined)} rows -> {out_path}")
 
+    _raise_if_failed("detail etl", failures)
     return parquet_paths, lineage
 
 
 def run_realisasi(legacy_paths: dict[str, list[Path]]) -> Path | None:
+    """Extract realization rows from pencatatan and swakelola legacy CSVs.
+
+    Partial success policy: every file is attempted, rows from successful
+    files are written to parquet, and all failures are collected. After all
+    files are processed, raise EtlError if any file failed so the run exits
+    non-zero.
+    """
     frames: list[pd.DataFrame] = []
+    failures: Failures = []
 
     for cat_name in ("pencatatan", "swakelola"):
         for csv_path in legacy_paths.get(cat_name, []):
@@ -249,25 +298,31 @@ def run_realisasi(legacy_paths: dict[str, list[Path]]) -> Path | None:
                 df = add_provenance(df, csv_path)
                 frames.append(extract_realisasi(df))
 
-            except Exception:
+            except Exception as exc:
                 logger.exception(f"realisasi extraction failed for {csv_path}")
+                failures.append((csv_path, exc))
 
-    if not frames:
-        return None
+    out_path: Path | None = None
 
-    combined = pd.concat(frames, ignore_index=True)
+    if frames:
+        combined = pd.concat(frames, ignore_index=True)
 
-    if combined.empty:
-        return None
+        if not combined.empty:
+            out_path = SILVER_PATH / "realisasi.parquet"
+            combined.to_parquet(out_path, index=False)
+            logger.info(f"realisasi: {len(combined)} rows -> {out_path}")
 
-    out_path = SILVER_PATH / "realisasi.parquet"
-    combined.to_parquet(out_path, index=False)
-    logger.info(f"realisasi: {len(combined)} rows -> {out_path}")
-
+    _raise_if_failed("realisasi etl", failures)
     return out_path
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Run the full transformation pipeline.
+
+    Best-effort outputs from successful files are written, but any failed file
+    raises EtlError from its stage; the warehouse is only loaded when all
+    stages succeed, otherwise the process exits non-zero without loading.
+    """
     legacy_paths = run_legacy_cleaned()
 
     parquet_paths, lineage = run_detail_tables()
@@ -287,3 +342,7 @@ if __name__ == "__main__":
 
     logger.info(f"warehouse: {row_counts}")
     logger.info(f"manifest: {manifest_path}")
+
+
+if __name__ == "__main__":
+    main()
